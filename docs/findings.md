@@ -27,3 +27,7 @@ the models after it.
 Worst-case cost is reserved before each call, so parallel requests cannot
 overspend. This can reject a request that would have fitted. The total budget
 is held in memory and resets when the server restarts.
+
+## Baseline evaluation (22 scenarios, before tuning)
+accuracy 0.678, hallucination 0.127, quality 0.592, $0.00143 per answer,
+p50 4.69 s, p95 5.84 s. Judge: qwen-27b.

@@ -1,0 +1,11 @@
+{
+  "scenarios": "22/22",
+  "complete": true,
+  "accuracy": 0.678,
+  "hallucination_rate": 0.127,
+  "quality": 0.592,
+  "cost_per_answer_usd": 0.001432,
+  "p50_s": 4.69,
+  "p95_s": 5.84,
+  "judge": "qwen-27b"
+}
