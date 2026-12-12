@@ -90,6 +90,7 @@ class Planner:
         self.settings = read_yaml("config/pipeline.yaml")
         self.chosen = read_yaml("config/selected.yaml")["steps"]
         self.gateway = Gateway(self.models, ask)  # tests pass a fake ask
+        self.timeout_s = REQUEST_TIMEOUT_S
 
     async def call(self, http, step: str, user: str, usage: dict, deadline: float,
                    budget: RequestBudget) -> dict:
@@ -121,7 +122,7 @@ class Planner:
     async def plan(self, scenario: str, max_cost_usd: float | None = None) -> dict:
         budget = self.budget.request(max_cost_usd)
         started = time.monotonic()
-        deadline = started + REQUEST_TIMEOUT_S
+        deadline = started + self.timeout_s
         usage = {"cost_usd": 0.0, "input_tokens": 0, "output_tokens": 0,
                  "latency_ms": 0, "models": []}
         async with httpx.AsyncClient() as http:

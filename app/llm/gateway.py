@@ -23,6 +23,7 @@ class Gateway:
     def __init__(self, models: dict[str, ModelConfig], ask=complete,
                  sleep=asyncio.sleep, fallback: bool = True):
         self.models, self.ask, self.sleep, self.fallback = models, ask, sleep, fallback
+        self.max_backoff = MAX_BACKOFF_S  # offline evaluation waits longer
         # One limiter per model, shared by every request the service is handling.
         self.limiters = {m.id: RateLimiter(m.limits.requests_per_minute,
                                            m.limits.tokens_per_minute)
@@ -50,7 +51,7 @@ class Gateway:
                 # Keep time in hand for the models after this one, so we never
                 # spend the whole deadline queueing while another model is free.
                 left = len(chain) - position
-                max_wait = remaining if left == 1 else min(remaining / left, MAX_BACKOFF_S)
+                max_wait = remaining if left == 1 else min(remaining / left, self.max_backoff)
                 try:
                     event = await limiter.acquire(estimate, max_wait)
                 except TimeoutError:
@@ -74,7 +75,7 @@ class Gateway:
                     log.warning("%s attempt %d failed: %s", model.id, attempt + 1, error)
                     delay = error.retry_after or 2 ** attempt + random.random()
                     if (not error.retryable or attempt == MAX_ATTEMPTS - 1
-                            or delay > min(MAX_BACKOFF_S, deadline - time.monotonic())):
+                            or delay > min(self.max_backoff, deadline - time.monotonic())):
                         break
                     await self.sleep(delay)
                     continue

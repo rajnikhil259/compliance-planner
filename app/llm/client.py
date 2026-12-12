@@ -1,4 +1,5 @@
 """One function, complete(), for both supported API styles."""
+import time
 from dataclasses import dataclass
 
 import httpx
@@ -12,6 +13,7 @@ class LLMResponse:
     input_tokens: int
     output_tokens: int
     truncated: bool  # the model hit max_tokens
+    seconds: float = 0.0  # time the provider took, without our queueing
 
 
 class LLMError(Exception):
@@ -62,6 +64,7 @@ def _seconds(value: str | None) -> float | None:
 async def complete(http: httpx.AsyncClient, model: ModelConfig, system: str, user: str,
                    max_tokens: int = 1000) -> LLMResponse:
     url, headers, body = build_request(model, system, user, max_tokens)
+    started = time.monotonic()
     try:
         response = await http.post(url, headers=headers, json=body, timeout=model.timeout_s)
     except httpx.TimeoutException as error:
@@ -75,6 +78,8 @@ async def complete(http: httpx.AsyncClient, model: ModelConfig, system: str, use
                        status=status,
                        retry_after=_seconds(response.headers.get("retry-after")))
     try:
-        return parse_response(model.api, response.json())
+        reply = parse_response(model.api, response.json())
+        reply.seconds = time.monotonic() - started
+        return reply
     except (KeyError, IndexError, TypeError, ValueError) as error:
         raise LLMError(f"{model.id} sent an unexpected response", retryable=True) from error

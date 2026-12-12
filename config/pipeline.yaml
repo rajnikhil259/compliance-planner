@@ -5,6 +5,10 @@ max_tokens:
   understand: 700
   plan: 2800
   verify: 1500
+  judge_coverage: 800
+  judge_support: 1500
+# The fixed model that scores evaluation runs. It is not part of the service.
+judge: qwen-27b
 # Searched for every scenario, so a basic duty is not missed when the model forgets to ask.
 always_search:
   - "algo provider empanelment with exchange"
