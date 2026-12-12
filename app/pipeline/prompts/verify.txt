@@ -11,3 +11,4 @@ Set supported to false if any of these is true:
 - the item treats SEBI registration and exchange empanelment as the same thing
 - the quote is about a different topic
 Judge only from the text given. Never use outside knowledge.
+- any part of the detail, including a suggested alternative, is not stated in the text
