@@ -1,0 +1,4 @@
+# The model used by each step. The optimizer will overwrite this file.
+steps:
+  understand: oss-20b
+  plan: oss-120b
