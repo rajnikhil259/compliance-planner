@@ -8,4 +8,4 @@ max_tokens:
 # Searched for every scenario, so a basic duty is not missed when the model forgets to ask.
 always_search:
   - "algo provider empanelment with exchange"
-  - "all strategies run on broker servers, orders originate from broker server"
+  - "hosting: tech savvy client required to host algo using static IP at their end, not broker cloud server"

@@ -9,7 +9,7 @@ documents:
   "04": {date: 2025-07-22, issuer: NSE, type: circular, status: current,
          note: "The 1 August 2025 start date was changed by SEBI document 02."}
   "05": {date: 2025-07-22, issuer: NSE, type: circular, status: current,
-         note: "Paras 2.1, 2.4.1, 6.2 and Annexures 1-4 were revised by corrigendum document 08."}
+         note: "Paras 2.1, 2.4.1, 6.2 and Annexures 1-4 were revised by corrigendum document 08. Exception in document 12 (20 November 2026): a tech-savvy client hosts their own algo at their end using a static IP, not on broker servers."}
   "06": {date: 2025-07-22, issuer: NSE, type: annexure, status: current,
          note: "Points 6 and 13 were revised by corrigendum document 08."}
   "07": {date: 2025-07-22, issuer: NSE, type: annexure, status: current}
@@ -18,7 +18,7 @@ documents:
          note: "FAQ only: where it differs from a circular, the circular prevails."}
   "10": {date: 2025-04-29, issuer: NSE, type: circular, status: superseded, replaced_by: "11"}
   "11": {date: 2026-04-30, issuer: NSE, type: circular, status: current,
-         note: "Replaces document 10 (NSE/MSD/67753)."}
+         note: "Replaces document 10 (NSE/MSD/67753). Exception in document 12 (20 November 2026): a tech-savvy client hosts their own algo at their end using a static IP, not on broker servers."}
   "12": {date: 2026-11-20, issuer: NSE, type: circular, status: current}
   "13": {date: 2025-11-25, issuer: SEBI, type: regulation, status: superseded, replaced_by: "14"}
   "14": {date: 2026-10-10, issuer: SEBI, type: regulation, status: current,

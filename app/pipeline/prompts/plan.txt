@@ -15,8 +15,10 @@ Rules:
 3. If the sources do not settle a point the scenario raises, put it in open_questions.
    Do not guess.
 4. If sources conflict, follow the one with the later date (a circular beats an FAQ) and
-   name the document you relied on in "why".
-5. At most 8 plan items. Keep every sentence short.
+   name the document you relied on in "why". Before stating a general rule, check the sources
+   and their NOTE lines for an exception that fits the scenario, and state the exception.
+5. At most 8 plan items. Keep every sentence short. Include a step only if it applies to
+   the parties in this scenario.
 6. Apply a rule only to the party the source names. A client rule is not an algo provider
    rule, and a broker (trading member) duty is not the provider's duty.
 7. Cover, where the sources do: who may offer the service, empanelment and algo

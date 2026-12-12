@@ -8,3 +8,12 @@ Change: added a second model check for support, and a prompt rule about parties.
 ## Checker too lenient (second live run)
 oss-20b as checker passed a broker duty applied to the algo provider, and an
 unsupported alternative. Added a rule; measure checker models in the evaluation.
+
+## Missed exception (broker scenario)
+The planner forbade tech-savvy clients from hosting their own strategies. The
+12 Nov 2026 circular requires them to. The quote was real and passed the checker:
+it stated the general rule without the exception.
+Change: retrieve the exception, add a note on the older documents, and tell the
+planner to look for exceptions. Added a regression test.
+After the change the exception appears, but one plan step still states the
+general broker-server rule without it. Partly fixed; track in the evaluation.

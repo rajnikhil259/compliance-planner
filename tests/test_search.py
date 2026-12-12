@@ -2,6 +2,7 @@ from datetime import date
 
 import pytest
 
+from app.pipeline.run import Planner
 from app.search import CHUNKS, SearchIndex
 
 pytestmark = pytest.mark.skipif(not CHUNKS.exists(), reason="run the ingest steps first")
@@ -32,3 +33,10 @@ def test_as_of_date_uses_the_rules_of_that_day():
 def test_finds_the_key_rule(query, expected):
     results = SearchIndex(as_of=date(2026, 12, 12)).search([query], top_k=5)
     assert expected & documents(results)
+
+
+def test_hosting_exception_reaches_the_model():
+    """Regression: the model once forbade tech-savvy clients from hosting their own algos."""
+    chunks = Planner().retrieve(["clients run their own Python strategies through the API"])
+    text = " ".join(" ".join(c["text"].split()) for c in chunks)
+    assert "Tech Savvy client is required to host" in text
