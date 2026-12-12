@@ -17,3 +17,8 @@ Change: retrieve the exception, add a note on the older documents, and tell the
 planner to look for exceptions. Added a regression test.
 After the change the exception appears, but one plan step still states the
 general broker-server rule without it. Partly fixed; track in the evaluation.
+
+## Parallel load bug (found by test)
+Requests queued for a full model until their deadline passed, so an idle
+fallback got 0 of 35 calls. Fix: each model's queue wait now leaves time for
+the models after it.

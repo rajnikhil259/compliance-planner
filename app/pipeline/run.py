@@ -2,6 +2,7 @@
 -> verify (code + LLM) -> cited answer."""
 import asyncio
 import json
+import os
 import sys
 import time
 from functools import lru_cache
@@ -13,10 +14,12 @@ from dotenv import load_dotenv
 
 from app.llm.client import complete
 from app.llm.config import load_models
+from app.llm.gateway import Gateway
 from app.pipeline import verify
 from app.search import SearchIndex
 
 PROMPTS = Path(__file__).parent / "prompts"
+REQUEST_TIMEOUT_S = float(os.getenv("REQUEST_TIMEOUT_S", "90"))
 
 
 class PipelineError(Exception):
@@ -83,13 +86,14 @@ class Planner:
         self.models = models or load_models()
         self.settings = read_yaml("config/pipeline.yaml")
         self.chosen = read_yaml("config/selected.yaml")["steps"]
-        self.ask = ask  # tests pass a fake here
+        self.gateway = Gateway(self.models, ask)  # tests pass a fake ask
 
-    async def call(self, http, step: str, user: str, usage: dict) -> dict:
-        model = self.models[self.chosen[step]]
+    async def call(self, http, step: str, user: str, usage: dict, deadline: float) -> dict:
         system = (PROMPTS / f"{step}.txt").read_text(encoding="utf-8")
         for _ in range(2):  # one more try if the reply is not valid JSON
-            reply = await self.ask(http, model, system, user, self.settings["max_tokens"][step])
+            reply, model = await self.gateway.complete(
+                http, self.chosen.get(step), system, user,
+                self.settings["max_tokens"][step], deadline)
             usage["cost_usd"] += model.cost(reply.input_tokens, reply.output_tokens)
             usage["input_tokens"] += reply.input_tokens
             usage["output_tokens"] += reply.output_tokens
@@ -113,19 +117,22 @@ class Planner:
 
     async def plan(self, scenario: str) -> dict:
         started = time.monotonic()
+        deadline = started + REQUEST_TIMEOUT_S
         usage = {"cost_usd": 0.0, "input_tokens": 0, "output_tokens": 0,
                  "latency_ms": 0, "models": []}
         async with httpx.AsyncClient() as http:
-            understood = await self.call(http, "understand", f"Scenario:\n{scenario}", usage)
+            understood = await self.call(http, "understand", f"Scenario:\n{scenario}",
+                                         usage, deadline)
             queries = [scenario] + [str(q) for q in understood.get("queries", [])][:6]
             chunks = self.retrieve(queries)
             user = f"Sources:\n{format_sources(chunks)}\n\nScenario:\n{scenario}"
-            draft = await self.call(http, "plan", user, usage)
+            draft = await self.call(http, "plan", user, usage, deadline)
 
             answer = verify.check_quotes(attach_citations(draft, chunks), self.pages)
             if answer["plan"] or answer["not_allowed"]:
                 checked = await self.call(http, "verify",
-                                          verify.judge_input(answer, self.pages), usage)
+                                          verify.judge_input(answer, self.pages),
+                                          usage, deadline)
                 answer = verify.apply_verdicts(answer, checked.get("verdicts", []))
         usage["latency_ms"] = int((time.monotonic() - started) * 1000)
         usage["cost_usd"] = round(usage["cost_usd"], 6)
