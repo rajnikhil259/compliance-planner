@@ -12,6 +12,7 @@ import httpx
 import yaml
 from dotenv import load_dotenv
 
+from app.llm.budget import Budget, RequestBudget
 from app.llm.client import complete
 from app.llm.config import load_models
 from app.llm.gateway import Gateway
@@ -80,21 +81,23 @@ def attach_citations(draft: dict, chunks: list[dict]) -> dict:
 
 
 class Planner:
-    def __init__(self, index: SearchIndex | None = None, models=None, ask=complete, pages=None):
+    def __init__(self, index: SearchIndex | None = None, models=None, ask=complete, pages=None,
+                 budget: Budget | None = None):
         self.index = index or default_index()
+        self.budget = budget or Budget()
         self.pages = verify.load_pages() if pages is None else pages
         self.models = models or load_models()
         self.settings = read_yaml("config/pipeline.yaml")
         self.chosen = read_yaml("config/selected.yaml")["steps"]
         self.gateway = Gateway(self.models, ask)  # tests pass a fake ask
 
-    async def call(self, http, step: str, user: str, usage: dict, deadline: float) -> dict:
+    async def call(self, http, step: str, user: str, usage: dict, deadline: float,
+                   budget: RequestBudget) -> dict:
         system = (PROMPTS / f"{step}.txt").read_text(encoding="utf-8")
         for _ in range(2):  # one more try if the reply is not valid JSON
             reply, model = await self.gateway.complete(
                 http, self.chosen.get(step), system, user,
-                self.settings["max_tokens"][step], deadline)
-            usage["cost_usd"] += model.cost(reply.input_tokens, reply.output_tokens)
+                self.settings["max_tokens"][step], deadline, budget)
             usage["input_tokens"] += reply.input_tokens
             usage["output_tokens"] += reply.output_tokens
             try:
@@ -115,27 +118,28 @@ class Planner:
         chunks += [c for c in self.index.search(queries, top_k, per_document) if c not in chunks]
         return chunks[:top_k]
 
-    async def plan(self, scenario: str) -> dict:
+    async def plan(self, scenario: str, max_cost_usd: float | None = None) -> dict:
+        budget = self.budget.request(max_cost_usd)
         started = time.monotonic()
         deadline = started + REQUEST_TIMEOUT_S
         usage = {"cost_usd": 0.0, "input_tokens": 0, "output_tokens": 0,
                  "latency_ms": 0, "models": []}
         async with httpx.AsyncClient() as http:
             understood = await self.call(http, "understand", f"Scenario:\n{scenario}",
-                                         usage, deadline)
+                                         usage, deadline, budget)
             queries = [scenario] + [str(q) for q in understood.get("queries", [])][:6]
             chunks = self.retrieve(queries)
             user = f"Sources:\n{format_sources(chunks)}\n\nScenario:\n{scenario}"
-            draft = await self.call(http, "plan", user, usage, deadline)
+            draft = await self.call(http, "plan", user, usage, deadline, budget)
 
             answer = verify.check_quotes(attach_citations(draft, chunks), self.pages)
             if answer["plan"] or answer["not_allowed"]:
                 checked = await self.call(http, "verify",
                                           verify.judge_input(answer, self.pages),
-                                          usage, deadline)
+                                          usage, deadline, budget)
                 answer = verify.apply_verdicts(answer, checked.get("verdicts", []))
         usage["latency_ms"] = int((time.monotonic() - started) * 1000)
-        usage["cost_usd"] = round(usage["cost_usd"], 6)
+        usage["cost_usd"] = round(budget.spent, 6)
         return answer | {"usage": usage}
 
 

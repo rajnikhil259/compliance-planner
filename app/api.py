@@ -3,19 +3,20 @@ import logging
 from functools import lru_cache
 
 import httpx
-from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from app.llm.budget import BudgetExceeded
 from app.llm.client import LLMError
 from app.pipeline.run import PipelineError, Planner
-from app.schemas import PlanRequest, PlanResponse
+from app.schemas import ErrorBody, PlanRequest, PlanResponse
 
-load_dotenv()
 log = logging.getLogger("api")
 app = FastAPI(title="Compliance Planner")
+# So that /docs shows our real error format.
+ERRORS = {code: {"model": ErrorBody} for code in (402, 422, 429, 500, 502, 503, 504)}
 
 
 @lru_cache(maxsize=1)
@@ -34,9 +35,9 @@ async def health():
     return {"status": "ok"}
 
 
-@app.post("/v1/plan", response_model=PlanResponse)
+@app.post("/v1/plan", response_model=PlanResponse, responses=ERRORS)
 async def plan(request: PlanRequest, planner: Planner = Depends(get_planner)):
-    return await planner.plan(request.scenario)
+    return await planner.plan(request.scenario, request.max_cost_usd)
 
 
 @app.exception_handler(RequestValidationError)
@@ -50,6 +51,11 @@ async def invalid_request(_: Request, error: RequestValidationError):
 async def http_error(_: Request, error: HTTPException):
     kind = "not_found" if error.status_code == 404 else "invalid_request"
     return error_response(error.status_code, kind, str(error.detail))
+
+
+@app.exception_handler(BudgetExceeded)
+async def over_budget(_: Request, error: BudgetExceeded):
+    return error_response(402, "budget_exceeded", str(error))
 
 
 @app.exception_handler(LLMError)

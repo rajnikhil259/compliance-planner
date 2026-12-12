@@ -1,10 +1,11 @@
-"""The only way the pipeline calls a model: rate limit, retry, then fall back."""
+"""The only way the pipeline calls a model: rate limit, budget, retry, then fall back."""
 import asyncio
 import logging
 import os
 import random
 import time
 
+from app.llm.budget import RequestBudget
 from app.llm.client import LLMError, LLMResponse, complete
 from app.llm.config import ModelConfig
 from app.llm.limiter import RateLimiter
@@ -35,7 +36,8 @@ class Gateway:
         return (first + others) if self.fallback else (first or others)[:1]
 
     async def complete(self, http, preferred: str | None, system: str, user: str,
-                       max_tokens: int, deadline: float) -> tuple[LLMResponse, ModelConfig]:
+                       max_tokens: int, deadline: float,
+                       budget: RequestBudget | None = None) -> tuple[LLMResponse, ModelConfig]:
         estimate = estimate_tokens(system, user, max_tokens)
         last_error = LLMError("No time left for a model call", retryable=True, status=429)
         chain = self.chain(preferred)
@@ -55,9 +57,19 @@ class Gateway:
                     last_error = LLMError(f"{model.id} is at its rate limit",
                                           retryable=True, status=429)
                     break  # try the next model
+                # Worst case: a token is never shorter than one byte of text.
+                worst = model.cost(len((system + user).encode()) + 20, max_tokens)
+                if budget:
+                    budget.reserve(worst)  # raises before any money is spent
+                charge = worst  # if we never learn the outcome, assume we paid
                 try:
                     reply = await self.ask(http, model, system, user, max_tokens)
+                    charge = model.cost(reply.input_tokens, reply.output_tokens)
                 except LLMError as error:
+                    if error.status is not None:
+                        charge = 0.0  # the provider answered with an error: not billed
+                    if budget:
+                        budget.settle(worst, charge)
                     last_error = error
                     log.warning("%s attempt %d failed: %s", model.id, attempt + 1, error)
                     delay = error.retry_after or 2 ** attempt + random.random()
@@ -66,6 +78,12 @@ class Gateway:
                         break
                     await self.sleep(delay)
                     continue
+                except BaseException:  # cancelled or unexpected: assume we paid
+                    if budget:
+                        budget.settle(worst, charge)
+                    raise
+                if budget:
+                    budget.settle(worst, charge)
                 limiter.settle(event, reply.input_tokens + reply.output_tokens)
                 return reply, model
         raise last_error

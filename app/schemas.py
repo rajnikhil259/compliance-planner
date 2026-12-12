@@ -37,6 +37,15 @@ class ModelUse(BaseModel):
     model: str
 
 
+class ErrorDetail(BaseModel):
+    type: str
+    message: str
+
+
+class ErrorBody(BaseModel):
+    error: ErrorDetail
+
+
 class Usage(BaseModel):
     cost_usd: float
     input_tokens: int

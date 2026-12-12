@@ -15,7 +15,7 @@ class FakePlanner:
     def __init__(self, error=None):
         self.error = error
 
-    async def plan(self, scenario):
+    async def plan(self, scenario, max_cost_usd=None):
         if self.error:
             raise self.error
         return ANSWER

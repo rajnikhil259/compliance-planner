@@ -22,3 +22,8 @@ general broker-server rule without it. Partly fixed; track in the evaluation.
 Requests queued for a full model until their deadline passed, so an idle
 fallback got 0 of 35 calls. Fix: each model's queue wait now leaves time for
 the models after it.
+
+## Cost caps
+Worst-case cost is reserved before each call, so parallel requests cannot
+overspend. This can reject a request that would have fitted. The total budget
+is held in memory and resets when the server restarts.
