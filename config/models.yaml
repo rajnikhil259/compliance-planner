@@ -1,0 +1,31 @@
+# Add or swap models here only. No code change is needed.
+# Required: id, api, base_url, api_key_env, model, price_per_million_tokens, limits
+# Optional: timeout_s (default 60), max_tokens_param, extra_body (sent with each request)
+# Prices are Groq's list prices, used for cost accounting even on the free plan.
+models:
+  - id: oss-20b
+    api: openai
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    model: openai/gpt-oss-20b
+    price_per_million_tokens: {input: 0.075, output: 0.30}
+    limits: {requests_per_minute: 30, tokens_per_minute: 8000}
+    extra_body: {reasoning_effort: low}
+
+  - id: oss-120b
+    api: openai
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    model: openai/gpt-oss-120b
+    price_per_million_tokens: {input: 0.15, output: 0.60}
+    limits: {requests_per_minute: 30, tokens_per_minute: 8000}
+    extra_body: {reasoning_effort: low}
+
+  - id: qwen-27b
+    api: openai
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    model: qwen/qwen3.8-27b
+    price_per_million_tokens: {input: 0.80, output: 4.00}
+    limits: {requests_per_minute: 30, tokens_per_minute: 8000}
+    extra_body: {reasoning_effort: none}
