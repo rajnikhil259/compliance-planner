@@ -1,4 +1,5 @@
-"""Scenario -> understand (LLM) -> search (code) -> plan (LLM) -> cited answer."""
+"""Scenario -> understand (LLM) -> search (code) -> plan (LLM)
+-> verify (code + LLM) -> cited answer."""
 import asyncio
 import json
 import sys
@@ -12,6 +13,7 @@ from dotenv import load_dotenv
 
 from app.llm.client import complete
 from app.llm.config import load_models
+from app.pipeline import verify
 from app.search import SearchIndex
 
 PROMPTS = Path(__file__).parent / "prompts"
@@ -75,8 +77,9 @@ def attach_citations(draft: dict, chunks: list[dict]) -> dict:
 
 
 class Planner:
-    def __init__(self, index: SearchIndex | None = None, models=None, ask=complete):
+    def __init__(self, index: SearchIndex | None = None, models=None, ask=complete, pages=None):
         self.index = index or default_index()
+        self.pages = verify.load_pages() if pages is None else pages
         self.models = models or load_models()
         self.settings = read_yaml("config/pipeline.yaml")
         self.chosen = read_yaml("config/selected.yaml")["steps"]
@@ -98,6 +101,16 @@ class Planner:
             return result
         raise PipelineError(f"Step '{step}' did not return valid JSON")
 
+    def retrieve(self, queries: list[str]) -> list[dict]:
+        """The best two chunks for each always_search query get a reserved place;
+        the scenario's own queries fill the rest."""
+        top_k, per_document = self.settings["top_k"], self.settings["per_document"]
+        chunks = []
+        for query in self.settings["always_search"]:
+            chunks += [c for c in self.index.search([query], 2, per_document) if c not in chunks]
+        chunks += [c for c in self.index.search(queries, top_k, per_document) if c not in chunks]
+        return chunks[:top_k]
+
     async def plan(self, scenario: str) -> dict:
         started = time.monotonic()
         usage = {"cost_usd": 0.0, "input_tokens": 0, "output_tokens": 0,
@@ -105,13 +118,18 @@ class Planner:
         async with httpx.AsyncClient() as http:
             understood = await self.call(http, "understand", f"Scenario:\n{scenario}", usage)
             queries = [scenario] + [str(q) for q in understood.get("queries", [])][:6]
-            chunks = self.index.search(queries, self.settings["top_k"],
-                                       self.settings["per_document"])
+            chunks = self.retrieve(queries)
             user = f"Sources:\n{format_sources(chunks)}\n\nScenario:\n{scenario}"
             draft = await self.call(http, "plan", user, usage)
+
+            answer = verify.check_quotes(attach_citations(draft, chunks), self.pages)
+            if answer["plan"] or answer["not_allowed"]:
+                checked = await self.call(http, "verify",
+                                          verify.judge_input(answer, self.pages), usage)
+                answer = verify.apply_verdicts(answer, checked.get("verdicts", []))
         usage["latency_ms"] = int((time.monotonic() - started) * 1000)
         usage["cost_usd"] = round(usage["cost_usd"], 6)
-        return attach_citations(draft, chunks) | {"usage": usage}
+        return answer | {"usage": usage}
 
 
 async def main():

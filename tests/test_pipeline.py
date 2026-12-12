@@ -38,6 +38,6 @@ def test_full_pipeline_with_a_fake_model():
     async def fake(http, model, system, user, max_tokens):
         return LLMResponse(next(replies), 10, 5, False)
 
-    answer = asyncio.run(Planner(index=FakeIndex(), ask=fake).plan("scenario"))
+    answer = asyncio.run(Planner(index=FakeIndex(), ask=fake, pages={}).plan("scenario"))
     assert answer["usage"]["input_tokens"] == 30  # the failed try is counted too
     assert [m["step"] for m in answer["usage"]["models"]] == ["understand", "plan"]

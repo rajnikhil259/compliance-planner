@@ -4,3 +4,8 @@ per_document: 4    # at most this many chunks from one document
 max_tokens:
   understand: 700
   plan: 2800
+  verify: 1500
+# Searched for every scenario, so a basic duty is not missed when the model forgets to ask.
+always_search:
+  - "algo provider empanelment with exchange"
+  - "all strategies run on broker servers, orders originate from broker server"
