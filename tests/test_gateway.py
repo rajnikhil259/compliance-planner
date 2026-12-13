@@ -111,3 +111,19 @@ def test_25_parallel_requests_stay_within_limits():
     assert calls.count("a") == 10 and calls.count("b") == 20
     failed = [r for r in results if isinstance(r, Exception)]
     assert len(failed) == 5 and all(r.status == 429 for r in failed)
+
+
+def test_output_token_limit_caps_the_request():
+    asked = []
+
+    async def ask(http, m, system, user, max_tokens):
+        asked.append(max_tokens)
+        return OK
+    limited = model("a")
+    limited.limits.output_tokens_per_minute = 1000
+
+    async def go():
+        return await Gateway({"a": limited}, ask).complete(
+            None, "a", "s", "u", 2500, time.monotonic() + 5)
+    asyncio.run(go())
+    assert asked == [900]

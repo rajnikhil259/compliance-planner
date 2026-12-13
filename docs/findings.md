@@ -37,3 +37,8 @@ Replaying saved replies showed the model's general queries pushed out pages that
 the scenario text alone found. Reserving places for the scenario's own hits raised
 expected pages retrieved from 20/30 to 25/30. These settings were tuned on the
 evaluation set, so the new score may be optimistic for unseen scenarios.
+
+## Provider limit we did not model
+Groq limits qwen to 1,000 output tokens per minute. Requests asking for more were
+rejected with HTTP 429. Added an optional output-token limit per model that also
+caps max_tokens. The judge model is now excluded from optimizer candidates.

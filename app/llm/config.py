@@ -17,6 +17,7 @@ class Price(BaseModel):
 class Limits(BaseModel):
     requests_per_minute: int = Field(gt=0)
     tokens_per_minute: int = Field(gt=0)
+    output_tokens_per_minute: int | None = Field(default=None, gt=0)  # some providers
 
 
 class ModelConfig(BaseModel):

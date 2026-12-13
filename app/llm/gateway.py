@@ -28,6 +28,9 @@ class Gateway:
         self.limiters = {m.id: RateLimiter(m.limits.requests_per_minute,
                                            m.limits.tokens_per_minute)
                          for m in models.values()}
+        self.output_limiters = {
+            m.id: RateLimiter(m.limits.requests_per_minute, m.limits.output_tokens_per_minute)
+            for m in models.values() if m.limits.output_tokens_per_minute}
 
     def chain(self, preferred: str | None) -> list[ModelConfig]:
         """The chosen model first, then every other model from cheapest up."""
@@ -39,11 +42,15 @@ class Gateway:
     async def complete(self, http, preferred: str | None, system: str, user: str,
                        max_tokens: int, deadline: float,
                        budget: RequestBudget | None = None) -> tuple[LLMResponse, ModelConfig]:
-        estimate = estimate_tokens(system, user, max_tokens)
         last_error = LLMError("No time left for a model call", retryable=True, status=429)
         chain = self.chain(preferred)
         for position, model in enumerate(chain):
             limiter = self.limiters[model.id]
+            output_limiter = self.output_limiters.get(model.id)
+            cap = model.limits.output_tokens_per_minute
+            # A single request may never ask for more output than a minute allows.
+            tokens_out = min(max_tokens, int(cap * 0.9)) if cap else max_tokens
+            estimate = estimate_tokens(system, user, tokens_out)
             for attempt in range(MAX_ATTEMPTS):
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
@@ -54,17 +61,19 @@ class Gateway:
                 max_wait = remaining if left == 1 else min(remaining / left, self.max_backoff)
                 try:
                     event = await limiter.acquire(estimate, max_wait)
+                    out_event = (await output_limiter.acquire(tokens_out, max_wait)
+                                 if output_limiter else None)
                 except TimeoutError:
                     last_error = LLMError(f"{model.id} is at its rate limit",
                                           retryable=True, status=429)
                     break  # try the next model
                 # Worst case: a token is never shorter than one byte of text.
-                worst = model.cost(len((system + user).encode()) + 20, max_tokens)
+                worst = model.cost(len((system + user).encode()) + 20, tokens_out)
                 if budget:
                     budget.reserve(worst)  # raises before any money is spent
                 charge = worst  # if we never learn the outcome, assume we paid
                 try:
-                    reply = await self.ask(http, model, system, user, max_tokens)
+                    reply = await self.ask(http, model, system, user, tokens_out)
                     charge = model.cost(reply.input_tokens, reply.output_tokens)
                 except LLMError as error:
                     if error.status is not None:
@@ -86,5 +95,7 @@ class Gateway:
                 if budget:
                     budget.settle(worst, charge)
                 limiter.settle(event, reply.input_tokens + reply.output_tokens)
+                if out_event:
+                    output_limiter.settle(out_event, reply.output_tokens)
                 return reply, model
         raise last_error

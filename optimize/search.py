@@ -103,8 +103,11 @@ async def optimize(args):
     model_ids = [m.id for m in sorted(planner.models.values(), key=blended)]
     judge = planner.settings["judge"]
     judge = judge if judge in planner.models else model_ids[-1]
+    # Keep the judge out of the candidates, so no model grades its own answers.
+    if len(model_ids) >= 3:
+        model_ids = [m for m in model_ids if m != judge]
     start = {step: planner.chosen.get(step) for step in STEPS}
-    start = {s: m if m in planner.models else model_ids[0] for s, m in start.items()}
+    start = {s: m if m in model_ids else model_ids[0] for s, m in start.items()}
 
     Path("reports").mkdir(exist_ok=True)
     report = open("reports/optimize.csv", "w", newline="", encoding="utf-8")

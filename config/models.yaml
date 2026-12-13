@@ -27,5 +27,5 @@ models:
     api_key_env: GROQ_API_KEY
     model: qwen/qwen3.8-27b
     price_per_million_tokens: {input: 0.80, output: 4.00}
-    limits: {requests_per_minute: 30, tokens_per_minute: 8000}
+    limits: {requests_per_minute: 30, tokens_per_minute: 8000, output_tokens_per_minute: 1000}
     extra_body: {reasoning_effort: none}
