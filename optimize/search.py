@@ -5,7 +5,7 @@ python -m optimize --eval eval/scenarios.jsonl --min-quality 0.8 --budget-usd 5
 1. Screen on a few scenarios: the current choice, then each model used for every step.
 2. From the best of those, change one step at a time and keep a change if it is better.
    With 3 steps and N models that is at most 1 + N + 3(N-1) combinations, not N^3.
-3. Confirm the best three on the full set; stop at the first that passes.
+3. Confirm the best --finalists (default 3) on the full set; stop at the first that passes.
 
 "Better" means: passing beats failing; among passing, cheaper wins; among failing,
 higher quality wins. --budget-usd caps the money the search itself spends.
@@ -50,7 +50,7 @@ def screening_set(scenarios: list[dict], size: int) -> list[dict]:
     return mixed[:size]
 
 
-async def search(model_ids: list[str], start: dict, run, bar: float):
+async def search(model_ids: list[str], start: dict, run, bar: float, finalists: int = 3):
     """run(combo, stage) returns a result. Returns (combo, result) of the winner."""
     screened, confirmed = {}, {}
 
@@ -72,7 +72,7 @@ async def search(model_ids: list[str], start: dict, run, bar: float):
                 candidate = best | {step: model}
                 if rank(await screen(candidate), bar) > rank(await screen(best), bar):
                     best = candidate
-        for combo, _ in ordered(screened)[:3]:
+        for combo, _ in ordered(screened)[:finalists]:
             result = await run(combo, "full")
             confirmed[tuple(combo[step] for step in STEPS)] = (combo, result)
             if result["quality"] >= bar:
@@ -91,6 +91,7 @@ def main():
     parser.add_argument("--min-quality", type=float, default=0.8)
     parser.add_argument("--budget-usd", type=float, default=5.0)
     parser.add_argument("--screen", type=int, default=8, help="scenarios used to screen")
+    parser.add_argument("--finalists", type=int, default=3, help="confirmed on the full set")
     args = parser.parse_args()
     asyncio.run(optimize(args))
 
@@ -133,7 +134,8 @@ async def optimize(args):
         report.flush()
         return result
 
-    combo, result = await search(model_ids, start, run, args.min_quality)
+    combo, result = await search(model_ids, start, run, args.min_quality,
+                                 args.finalists)
     report.close()
     passed = result["quality"] >= args.min_quality
     selected = {
