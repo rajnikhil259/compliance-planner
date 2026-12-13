@@ -1,5 +1,15 @@
-# The model used by each step. The optimizer will overwrite this file.
+generated_at: '2026-12-13T07:44:38+00:00'
+min_quality: 0.8
+met_quality_bar: false
+judge: qwen-27b
 steps:
   understand: oss-20b
   plan: oss-120b
   verify: oss-20b
+metrics:
+  scenarios: 22/22
+  quality: 0.704
+  hallucination_rate: 0.106
+  cost_per_answer_usd: 0.001345
+  p50_s: 4.17
+  p95_s: 5.81
