@@ -85,7 +85,7 @@ async def evaluate(planner: Planner, scenarios: list[dict], combo: dict, judge: 
                    judge_budget: Budget, answers_path: str | None = None):
     """Run one choice of models over the scenarios. Returns (rows, summary)."""
     planner.chosen = combo | {"judge_coverage": judge, "judge_support": judge}
-    rows, failures_in_a_row = [], 0
+    rows, failures_in_a_row, out_of_money = [], 0, False
     async with httpx.AsyncClient() as http:
         for scenario in scenarios:
             row = {"id": scenario["id"], "error": ""}
@@ -102,6 +102,7 @@ async def evaluate(planner: Planner, scenarios: list[dict], combo: dict, judge: 
                         out.write(json.dumps({"id": scenario["id"], "answer": answer}) + "\n")
             except BudgetExceeded as error:
                 print(f"Stopping: {error}")
+                out_of_money = True
                 break
             except Exception as error:  # one failed scenario must not end the run
                 row["error"] = str(error)[:200]
@@ -112,7 +113,7 @@ async def evaluate(planner: Planner, scenarios: list[dict], combo: dict, judge: 
             if failures_in_a_row == 3:
                 print("Stopping after 3 failures in a row (daily limit?). Rerun to resume.")
                 break
-    return rows, summarise(rows, len(scenarios))
+    return rows, summarise(rows, len(scenarios)) | {"budget_exhausted": out_of_money}
 
 
 def summarise(rows: list[dict], total: int) -> dict:
