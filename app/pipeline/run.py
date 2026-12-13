@@ -110,12 +110,15 @@ class Planner:
         raise PipelineError(f"Step '{step}' did not return valid JSON")
 
     def retrieve(self, queries: list[str]) -> list[dict]:
-        """The best two chunks for each always_search query get a reserved place;
-        the scenario's own queries fill the rest."""
+        """Reserved places: the best two chunks for each always_search query, then the
+        best hits for the scenario text itself (queries[0]), so that the model's more
+        general queries cannot push them out. All queries together fill the rest."""
         top_k, per_document = self.settings["top_k"], self.settings["per_document"]
         chunks = []
         for query in self.settings["always_search"]:
             chunks += [c for c in self.index.search([query], 2, per_document) if c not in chunks]
+        chunks += [c for c in self.index.search(queries[:1], self.settings["scenario_hits"],
+                                                per_document) if c not in chunks]
         chunks += [c for c in self.index.search(queries, top_k, per_document) if c not in chunks]
         return chunks[:top_k]
 

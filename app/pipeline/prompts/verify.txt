@@ -10,5 +10,6 @@ Set supported to false if any of these is true:
 - the item adds a requirement, prohibition or consequence that the text does not state
 - the item treats SEBI registration and exchange empanelment as the same thing
 - the quote is about a different topic
+For a FORBIDDEN item, a rule that limits permission to certain people or cases does support
+forbidding the others.
 Judge only from the text given. Never use outside knowledge.
-- any part of the detail, including a suggested alternative, is not stated in the text

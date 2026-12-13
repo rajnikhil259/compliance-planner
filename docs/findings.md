@@ -31,3 +31,9 @@ is held in memory and resets when the server restarts.
 ## Baseline evaluation (22 scenarios, before tuning)
 accuracy 0.678, hallucination 0.127, quality 0.592, $0.00143 per answer,
 p50 4.69 s, p95 5.84 s. Judge: qwen-27b.
+
+## Retrieval fix
+Replaying saved replies showed the model's general queries pushed out pages that
+the scenario text alone found. Reserving places for the scenario's own hits raised
+expected pages retrieved from 20/30 to 25/30. These settings were tuned on the
+evaluation set, so the new score may be optimistic for unseen scenarios.

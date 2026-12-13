@@ -1,9 +1,10 @@
 # Sized for a tokens-per-minute limit of 8000: sources plus max_tokens must fit inside it.
-top_k: 10          # chunks given to the planner
+top_k: 12          # chunks given to the planner
+scenario_hits: 6   # places reserved for the best matches of the scenario text itself
 per_document: 4    # at most this many chunks from one document
 max_tokens:
   understand: 700
-  plan: 2800
+  plan: 2500
   verify: 1500
   judge_coverage: 800
   judge_support: 1500

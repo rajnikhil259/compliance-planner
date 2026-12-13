@@ -18,7 +18,7 @@ documents:
          note: "FAQ only: where it differs from a circular, the circular prevails."}
   "10": {date: 2025-04-29, issuer: NSE, type: circular, status: superseded, replaced_by: "11"}
   "11": {date: 2026-04-30, issuer: NSE, type: circular, status: current,
-         note: "Replaces document 10 (NSE/MSD/67753). Exception in document 12 (20 November 2026): a tech-savvy client hosts their own algo at their end using a static IP, not on broker servers."}
+         note: "Replaces document 10 (NSE/MSD/67753). Exception in document 12 (20 November 2026): a tech-savvy client hosts their own algo at their end using a static IP, not on broker servers. For a vendor platform hosted at the broker, the FAQ (document 09) says the static IP of the broker (trading member) server is used."}
   "12": {date: 2026-11-20, issuer: NSE, type: circular, status: current}
   "13": {date: 2025-11-25, issuer: SEBI, type: regulation, status: superseded, replaced_by: "14"}
   "14": {date: 2026-10-10, issuer: SEBI, type: regulation, status: current,
