@@ -68,3 +68,13 @@ def test_scoring_and_cache(tmp_path):
     assert first["accuracy"] == 0.5 and first["hallucination_rate"] == 0
     assert first["cost_per_answer_usd"] > 0 and first["p50_s"] == 4.5
     assert second == first and len(calls) == spent_calls  # all served from the cache
+
+
+def test_a_model_id_that_no_longer_exists_does_not_crash(tmp_path):
+    async def ask(http, model, system, user, max_tokens):
+        return LLMResponse("{}", 1, 1, False)
+
+    planner = Planner(index=object(), pages={})
+    cached = CachedGateway(Gateway(planner.models, ask, fallback=False), tmp_path / "c.jsonl")
+    _, used = asyncio.run(cached.complete(None, "removed-model", "s", "u", 10, 1e12))
+    assert used.id in planner.models

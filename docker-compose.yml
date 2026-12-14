@@ -1,0 +1,15 @@
+services:
+  planner:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./config:/app/config    # change models without rebuilding
+      - ./reports:/app/reports  # optimize and eval outputs appear on your machine
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      retries: 5

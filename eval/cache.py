@@ -22,7 +22,8 @@ class CachedGateway:
                 self.cache[entry["key"]] = entry["reply"]
 
     async def complete(self, http, preferred, system, user, max_tokens, deadline, budget=None):
-        model = self.gateway.models[preferred]
+        model = self.gateway.chain(preferred)[0]  # works if selected.yaml names an old model
+        preferred = model.id
         identity = [model.base_url, model.model, model.extra_body, system, user, max_tokens]
         key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
         if key in self.cache:
