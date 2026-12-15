@@ -11,7 +11,7 @@ unsupported alternative. Added a rule; measure checker models in the evaluation.
 
 ## Missed exception (broker scenario)
 The planner forbade tech-savvy clients from hosting their own strategies. The
-12 Nov 2026 circular requires them to. The quote was real and passed the checker:
+20 Nov 2026 circular requires them to. The quote was real and passed the checker:
 it stated the general rule without the exception.
 Change: retrieve the exception, add a note on the older documents, and tell the
 planner to look for exceptions. Added a regression test.
